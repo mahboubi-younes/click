@@ -513,6 +513,59 @@ class FishComplete(ShellComplete):
         return f"{item.type},{item.value}"
 
 
+def _split_arg_string_powershell(string: str) -> list[str]:
+    """Split PowerShell command text without treating backslashes as escapes.
+
+    PowerShell uses backticks for escaping, single quotes for literal strings
+    (with doubled quotes inside), and double quotes for expandable strings.
+    """
+    words: list[str] = []
+    token: list[str] = []
+    quote: str | None = None
+    i = 0
+
+    while i < len(string):
+        char = string[i]
+
+        if quote == "'":
+            if char == "'" and i + 1 < len(string) and string[i + 1] == "'":
+                token.append("'")
+                i += 2
+                continue
+            if char == "'":
+                quote = None
+            else:
+                token.append(char)
+        elif quote == '"':
+            if char == "`" and i + 1 < len(string):
+                token.append(string[i + 1])
+                i += 2
+                continue
+            if char == '"':
+                quote = None
+            else:
+                token.append(char)
+        elif char in ("'", '"'):
+            quote = char
+        elif char == "`" and i + 1 < len(string):
+            token.append(string[i + 1])
+            i += 2
+            continue
+        elif char.isspace():
+            if token:
+                words.append("".join(token))
+                token = []
+        else:
+            token.append(char)
+
+        i += 1
+
+    if token:
+        words.append("".join(token))
+
+    return words
+
+
 class PowerShellComplete(ShellComplete):
     """Shell completion for PowerShell (Windows PowerShell 5.1+ and pwsh 7+).
 
@@ -522,8 +575,14 @@ class PowerShellComplete(ShellComplete):
     name: t.ClassVar[str] = "powershell"
     source_template: t.ClassVar[str] = _SOURCE_POWERSHELL
 
+    def source_vars(self) -> _SourceVarsDict:
+        vars = super().source_vars()
+        # PowerShell single-quoted strings escape embedded quotes by doubling them.
+        vars["prog_name"] = "'" + self.prog_name.replace("'", "''") + "'"
+        return vars
+
     def get_completion_args(self) -> tuple[list[str], str]:
-        cwords = split_arg_string(os.environ["COMP_WORDS"])
+        cwords = _split_arg_string_powershell(os.environ["COMP_WORDS"])
         cword = int(os.environ["COMP_CWORD"])
         args = cwords[1:cword]
 
