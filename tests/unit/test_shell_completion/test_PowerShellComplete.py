@@ -16,8 +16,6 @@ def test_powershell_format_completion_escapes_help():
     assert pc.format_completion(item) == "plain\n--at\n_"
 
 
-import os
-
 import pytest
 
 from click.shell_completion import _split_arg_string_powershell
