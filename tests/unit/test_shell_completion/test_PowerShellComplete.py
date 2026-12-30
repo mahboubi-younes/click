@@ -14,3 +14,38 @@ def test_powershell_format_completion_escapes_help():
     # produced by ZshComplete.
     item = CompletionItem("--at")
     assert pc.format_completion(item) == "plain\n--at\n_"
+
+
+import os
+
+import pytest
+
+from click.shell_completion import _split_arg_string_powershell
+
+
+@pytest.mark.parametrize(
+    ("value", "expect"),
+    [
+        (r"mycli sub C:\Users\ann\doc", ["mycli", "sub", r"C:\Users\ann\doc"]),
+        (r"mycli sub C:\Temp\\", ["mycli", "sub", r"C:\Temp\\"]),
+        ("mycli 'folder with spaces' 'it''s fine'", ["mycli", "folder with spaces", "it's fine"]),
+        ('mycli "folder with spaces"', ["mycli", "folder with spaces"]),
+        ("mycli one` two", ["mycli", "one two"]),
+    ],
+)
+def test_split_arg_string_powershell(value, expect):
+    assert _split_arg_string_powershell(value) == expect
+
+
+def test_powershell_source_quotes_program_name():
+    pc = PowerShellComplete(Command("x"), {}, "my cli's.exe", "_X_COMPLETE")
+    source = pc.source()
+    assert "-CommandName 'my cli''s.exe'" in source
+    assert "& 'my cli''s.exe' 2>$null" in source
+
+
+def test_powershell_get_completion_args_preserves_windows_path(monkeypatch):
+    monkeypatch.setenv("COMP_WORDS", r"mycli sub C:\Users\ann\doc")
+    monkeypatch.setenv("COMP_CWORD", "2")
+    pc = PowerShellComplete(Command("x"), {}, "mycli", "_X_COMPLETE")
+    assert pc.get_completion_args() == (["sub"], r"C:\Users\ann\doc")
