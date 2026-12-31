@@ -521,6 +521,7 @@ def _split_arg_string_powershell(string: str) -> list[str]:
     """
     words: list[str] = []
     token: list[str] = []
+    token_started = False
     quote: str | None = None
     i = 0
 
@@ -530,37 +531,45 @@ def _split_arg_string_powershell(string: str) -> list[str]:
         if quote == "'":
             if char == "'" and i + 1 < len(string) and string[i + 1] == "'":
                 token.append("'")
+                token_started = True
                 i += 2
                 continue
             if char == "'":
                 quote = None
             else:
                 token.append(char)
+            token_started = True
         elif quote == '"':
             if char == "`" and i + 1 < len(string):
                 token.append(string[i + 1])
+                token_started = True
                 i += 2
                 continue
             if char == '"':
                 quote = None
             else:
                 token.append(char)
+            token_started = True
         elif char in ("'", '"'):
             quote = char
+            token_started = True
         elif char == "`" and i + 1 < len(string):
             token.append(string[i + 1])
+            token_started = True
             i += 2
             continue
         elif char.isspace():
-            if token:
+            if token_started:
                 words.append("".join(token))
                 token = []
+                token_started = False
         else:
             token.append(char)
+            token_started = True
 
         i += 1
 
-    if token:
+    if token_started:
         words.append("".join(token))
 
     return words
