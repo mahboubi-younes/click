@@ -2,6 +2,8 @@
 
 Unreleased
 
+- PowerShell shell completion preserves Windows path separators, handles empty quoted arguments, and quotes executable paths containing spaces. {issue}`3915`
+
 - The old parser, deprecated in 8.2, is removed. {meth}`Command.parse_args`
   parses arguments directly. {issue}`2205`
 
