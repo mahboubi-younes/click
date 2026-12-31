@@ -1,6 +1,9 @@
+import pytest
+
 from click.core import Command
 from click.shell_completion import CompletionItem
 from click.shell_completion import PowerShellComplete
+from click.shell_completion import _split_arg_string_powershell
 
 
 def test_powershell_format_completion_escapes_help():
@@ -16,11 +19,6 @@ def test_powershell_format_completion_escapes_help():
     assert pc.format_completion(item) == "plain\n--at\n_"
 
 
-import pytest
-
-from click.shell_completion import _split_arg_string_powershell
-
-
 @pytest.mark.parametrize(
     ("value", "expect"),
     [
@@ -29,6 +27,10 @@ from click.shell_completion import _split_arg_string_powershell
         ("mycli 'folder with spaces' 'it''s fine'", ["mycli", "folder with spaces", "it's fine"]),
         ('mycli "folder with spaces"', ["mycli", "folder with spaces"]),
         ("mycli one` two", ["mycli", "one two"]),
+        ("mycli ''", ["mycli", ""]),
+        ('mycli ""', ["mycli", ""]),
+        ("mycli '' next", ["mycli", "", "next"]),
+        ('mycli "one`"two"', ["mycli", 'one"two']),
     ],
 )
 def test_split_arg_string_powershell(value, expect):
